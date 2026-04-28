@@ -161,8 +161,8 @@ public class PdfController {
                     @ApiResponse(responseCode = "400", description = "Invalid page range or file")
             })
     public ResponseEntity<PdfOperationResponse> splitPdf(
-            @RequestParam("file") MultipartFile file,
-            @Valid @ModelAttribute SplitRequest request) {
+            @RequestPart("request") @Valid SplitRequest request,
+            @RequestParam("file") MultipartFile file) {
         log.info("POST /split – file={}, splitEachPage={}", file.getOriginalFilename(), request.isSplitEachPage());
         validatePdfFile(file);
         return ResponseEntity.ok(pdfService.splitPdf(file, request));
@@ -195,8 +195,8 @@ public class PdfController {
                             content = @Content(schema = @Schema(implementation = PdfOperationResponse.class)))
             })
     public ResponseEntity<PdfOperationResponse> addWatermark(
-            @RequestParam("file") MultipartFile file,
-            @Valid @ModelAttribute WatermarkRequest request) {
+            @RequestPart("request") @Valid WatermarkRequest request,
+            @RequestParam("file") MultipartFile file) {
         log.info("POST /watermark – file={}, text={}", file.getOriginalFilename(), request.getWatermarkText());
         validatePdfFile(file);
         return ResponseEntity.ok(pdfService.addWatermark(file, request));
@@ -226,8 +226,8 @@ public class PdfController {
                     @ApiResponse(responseCode = "400", description = "Passwords too short or missing")
             })
     public ResponseEntity<PdfOperationResponse> encryptPdf(
-            @RequestParam("file") MultipartFile file,
-            @Valid @ModelAttribute EncryptRequest request) {
+            @RequestPart("request") @Valid EncryptRequest request,
+            @RequestParam("file") MultipartFile file) {
         log.info("POST /encrypt – file={}", file.getOriginalFilename());
         validatePdfFile(file);
         return ResponseEntity.ok(pdfService.encryptPdf(file, request));
@@ -257,8 +257,8 @@ public class PdfController {
                     @ApiResponse(responseCode = "400", description = "Invalid page number or format")
             })
     public ResponseEntity<PdfOperationResponse> convertToImages(
-            @RequestParam("file") MultipartFile file,
-            @Valid @ModelAttribute ImageConvertRequest request) {
+            @RequestPart("request") @Valid ImageConvertRequest request,
+            @RequestParam("file") MultipartFile file) {
         log.info("POST /convert-to-image – file={}, format={}, dpi={}, page={}",
                 file.getOriginalFilename(), request.getFormat(), request.getDpi(), request.getPageNumber());
         validatePdfFile(file);
@@ -294,8 +294,8 @@ public class PdfController {
                     @ApiResponse(responseCode = "400", description = "No AcroForm found or missing fields map")
             })
     public ResponseEntity<PdfOperationResponse> fillForm(
-            @RequestParam("file") MultipartFile file,
-            @Valid @RequestPart("request") FormFillRequest request) {
+            @RequestPart("request") @Valid FormFillRequest request,
+            @RequestParam("file") MultipartFile file) {
         log.info("POST /fill-form – file={}, fieldCount={}", file.getOriginalFilename(),
                 request.getFields() != null ? request.getFields().size() : 0);
         validatePdfFile(file);
@@ -355,8 +355,8 @@ public class PdfController {
                             content = @Content(schema = @Schema(implementation = PdfOperationResponse.class)))
             })
     public ResponseEntity<PdfOperationResponse> compressPdf(
-            @RequestParam("file") MultipartFile file,
-            @Valid @ModelAttribute CompressRequest request) {
+           @RequestPart("request") @Valid CompressRequest request,
+           @RequestParam("file") MultipartFile file) {
         log.info("POST /compress – file={}, removeMetadata={}", file.getOriginalFilename(), request.isRemoveMetadata());
         validatePdfFile(file);
         return ResponseEntity.ok(pdfService.compressPdf(file, request));
@@ -419,4 +419,48 @@ public class PdfController {
                                 filename != null ? filename : "output"))
                 .body(bytes);
     }
+
+    // Small in-memory MultipartFile implementation used to wrap raw request bodies
+    private static class InMemoryMultipartFile implements MultipartFile {
+        private final String name;
+        private final String originalFilename;
+        private final String contentType;
+        private final byte[] content;
+
+        public InMemoryMultipartFile(String name, String originalFilename, String contentType, byte[] content) {
+            this.name = name;
+            this.originalFilename = originalFilename;
+            this.contentType = contentType;
+            this.content = content != null ? content : new byte[0];
+        }
+
+        @Override
+        public String getName() { return name; }
+
+        @Override
+        public String getOriginalFilename() { return originalFilename; }
+
+        @Override
+        public String getContentType() { return contentType; }
+
+        @Override
+        public boolean isEmpty() { return content.length == 0; }
+
+        @Override
+        public long getSize() { return content.length; }
+
+        @Override
+        public byte[] getBytes() { return content; }
+
+        @Override
+        public java.io.InputStream getInputStream() { return new java.io.ByteArrayInputStream(content); }
+
+        @Override
+        public void transferTo(java.io.File dest) throws java.io.IOException, java.lang.IllegalStateException {
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(dest)) {
+                fos.write(content);
+            }
+        }
+    }
 }
+

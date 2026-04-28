@@ -530,7 +530,7 @@ public class PdfServiceImpl implements PdfService {
         Path outPath = storageConfig.resolveOutputPath(filename);
 
         try (PdfReader reader = new PdfReader(new ByteArrayInputStream(file.getBytes()));
-             PdfWriter writer = new PdfWriter(outPath.toFile().getName(),
+             PdfWriter writer = new PdfWriter(outPath.toAbsolutePath().toString(),
                      new WriterProperties().setStandardEncryption(
                              req.getUserPassword().getBytes(),
                              req.getOwnerPassword().getBytes(),
@@ -762,7 +762,7 @@ public class PdfServiceImpl implements PdfService {
 
         // iText re-write with compression enabled
         try (PdfReader reader = new PdfReader(new ByteArrayInputStream(file.getBytes()));
-             PdfWriter writer = new PdfWriter(outPath.toFile().getName(),
+             PdfWriter writer = new PdfWriter(outPath.toAbsolutePath().toString(),
                      new WriterProperties()
                              .setCompressionLevel(CompressionConstants.BEST_COMPRESSION)
                              .useSmartMode());
@@ -770,10 +770,10 @@ public class PdfServiceImpl implements PdfService {
 
             if (req.isRemoveMetadata()) {
                 PdfDocumentInfo info = pdf.getDocumentInfo();
-                info.setTitle(null);
-                info.setAuthor(null);
-                info.setSubject(null);
-                info.setKeywords(null);
+                info.setTitle("");
+                info.setAuthor("");
+                info.setSubject("");
+                info.setKeywords("");
                 info.setCreator("Spring Boot PDF Service");
             }
 
